@@ -13,6 +13,13 @@ export async function getProjects(params={}) {
     //     throw error;
 }
 
+export async function getPlatformStats() {
+    // TODO: Replace with actual backend endpoint when available
+    // const response = await api.get('/stats');
+    // return response.data;
+    return null;
+}
+
 export async function getProjectById(id) {
     const response = await api.get(`/projects/${id}`);
     return response.data;

@@ -7,6 +7,15 @@ const nextConfig = {
   skipTrailingSlashRedirect: true,
   reactCompiler: true,
 
+  images: {
+    remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: '**',
+      },
+    ],
+  },
+
   async rewrites() {
     return [
       { source: '/api/:path*/', destination: `${BACKEND_URL}/api/:path*/` },
