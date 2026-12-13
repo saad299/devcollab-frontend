@@ -7,7 +7,7 @@ import useAuth from "@/hooks/useAuth";
 import RequestCard from "@/components/requests/RequestCard";
 // import ProjectCard from "@/components/projects/ProjectCard";
 import { getMyProjects, deleteProject } from "@/services/projects";
-import { getProjectRequests } from "@/services/requests";
+import { getProjectRequests, getMyRequests } from "@/services/requests";
 import {
   SkeletonRequestCard,
   SkeletonRow,
@@ -32,6 +32,49 @@ function DashboardPage() {
   useEffect(() => {
     fetchDashboardData();
   }, []);
+
+  // TODO: Replace with email notifications in Phase 2 - Temporary frontend-only solution
+  useEffect(() => {
+    if (!loading && user) {
+      checkForAcceptedRequests();
+    }
+  }, [loading, user]);
+
+  const checkForAcceptedRequests = async () => {
+    try {
+      const myRequests = await getMyRequests();
+      const storedStatuses = JSON.parse(localStorage.getItem('devcollab_request_statuses') || '{}');
+      const newlyAccepted = [];
+
+      myRequests.forEach(request => {
+        const stored = storedStatuses[request.id];
+        if (stored && stored.status === 'pending' && request.status === 'accepted') {
+          newlyAccepted.push(request);
+        }
+      });
+
+      if (newlyAccepted.length > 0) {
+        newlyAccepted.forEach(request => {
+          showToast(
+            `🎉 Your request for "${request.project_detail.title}" has been accepted! Contact the owner at ${request.project_detail.owner_email}`,
+            'success'
+          );
+        });
+      }
+
+      // Update localStorage with current statuses
+      const newStatuses = {};
+      myRequests.forEach(request => {
+        newStatuses[request.id] = {
+          status: request.status,
+          lastChecked: Date.now()
+        };
+      });
+      localStorage.setItem('devcollab_request_statuses', JSON.stringify(newStatuses));
+    } catch (error) {
+      console.error('Failed to check for accepted requests:', error);
+    }
+  };
 
   async function fetchDashboardData() {
     setLoading(true);

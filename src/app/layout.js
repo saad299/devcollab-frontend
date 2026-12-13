@@ -15,10 +15,6 @@ const inter = Inter({
   subsets: ["latin"],
 });
 
-// export const metadata = {
-//   title: "DevCollab - Where developers collab together",
-//   description: "A platform where developers can come and collab together on projects that they are working",
-// };
 export const metadata = {
   title: 'DevCollab - Find Developer Collaborators',
   description: 'Connect with developers to build projects together',
@@ -30,27 +26,17 @@ export const metadata = {
   openGraph: {
     title: 'DevCollab',
     description: 'Find collaborators for your projects',
-    // images: ['/og-image.png']
+    images: [
+      {
+        url: '/og-image.jpeg',
+        width: 1200,
+        height: 630,
+        alt: 'DevCollab - Find Developer Collaborators',
+      },
+    ],
+    type: 'website',
   }
 };
-
-// export default function RootLayout({ children }) {
-//   return (
-//     <html
-//       lang="en"
-//       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-//     >
-//       <body className="min-h-full flex flex-col">
-//         <AuthProvider>
-//           <Navbar />
-//           <main className="flex-1">
-//             {children}
-//           </main>
-//         </AuthProvider>
-//       </body>
-//     </html>
-//   );
-// }
 
 export default function RootLayout({ children }) {
   return (

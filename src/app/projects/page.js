@@ -8,16 +8,18 @@ import ProjectCard from "@/components/projects/ProjectCard";
 import SkeletonCard from "@/components/ui/SkeletonCard";
 import EmptyState from "@/components/ui/EmptyState";
 import useToast from "@/hooks/useToast";
+import useSampleData from "@/hooks/useSampleData";
 import parseApiError from "@/utils/parseApiError";
 
 function ProjectsPage() {
-  const [projects, setProjects] = useState([]);
+  const [realProjects, setRealProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   const searchParams = useSearchParams();
   const router = useRouter();
   const { showToast } = useToast();
+  const { sampleProjects, loading: sampleLoading } = useSampleData();
 
   const search = searchParams.get("search") || "";
   const techStack = searchParams.get("tech_stack") || "";
@@ -39,7 +41,7 @@ function ProjectsPage() {
         if (role) params.role = role;
 
         const data = await getProjects(params);
-        setProjects(data);
+        setRealProjects(data);
       } catch (err) {
         showToast(parseApiError(err), "error");
       } finally {
@@ -49,6 +51,9 @@ function ProjectsPage() {
 
     fetchProjects();
   }, [showToast, search, techStack, role]);
+
+  // Merge real projects with sample projects
+  const projects = [...realProjects, ...sampleProjects];
 
   const handleSearch = (e) => {
     e.preventDefault();

@@ -7,6 +7,8 @@ import { useParams } from "next/navigation";
 import { getPublicProfile } from "@/services/users";
 import ProjectCard from "@/components/projects/ProjectCard";
 import useAuth from "@/hooks/useAuth";
+import useSampleData from "@/hooks/useSampleData";
+import SampleDataBadge from "@/components/SampleDataBadge";
 
 // GitHub Icon
 const GitHubIcon = () => (
@@ -40,6 +42,7 @@ const LocationIcon = () => (
 function PublicProfilePage() {
   const { username } = useParams();
   const { user } = useAuth();
+  const { getSampleUser, getSampleProjectsByOwner, sampleUsers, loading: sampleLoading } = useSampleData();
 
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -49,6 +52,30 @@ function PublicProfilePage() {
     async function fetchProfile() {
       try {
         setLoading(true);
+        setError(null); // Clear any previous error
+
+        // Wait for sample data to load before checking
+        if (sampleLoading) {
+          return; // Don't set loading to false, keep it true
+        }
+
+        // First check if this is a sample user
+        const sampleUser = getSampleUser(username);
+
+        if (sampleUser) {
+          // Use sample user data
+          const sampleProjects = getSampleProjectsByOwner(username);
+          setProfile({
+            username: sampleUser.username,
+            email: sampleUser.email,
+            profile: sampleUser.profile,
+            projects: sampleProjects,
+            is_sample_data: true,
+          });
+          return;
+        }
+
+        // Otherwise, fetch from backend
         const data = await getPublicProfile(username);
         setProfile(data);
       } catch (err) {
@@ -63,7 +90,7 @@ function PublicProfilePage() {
     }
 
     fetchProfile();
-  }, [username]);
+  }, [username, getSampleUser, getSampleProjectsByOwner, sampleLoading, sampleUsers]);
 
   const isOwnProfile = user?.username === username;
 
@@ -71,6 +98,22 @@ function PublicProfilePage() {
     return (
       <div className="flex items-center justify-center min-h-100">
         <div className="text-gray-500">Loading profile...</div>
+      </div>
+    );
+  }
+
+  if (!profile) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-100 px-4">
+        <div className="text-6xl mb-4">👤</div>
+        <h2 className="text-2xl font-semibold mb-2">User not found</h2>
+        <p className="text-gray-500 mb-6">The profile you&apos;re looking for doesn&apos;t exist.</p>
+        <Link
+          href="/projects"
+          className="bg-blue-500 hover:bg-blue-600 text-white text-sm font-medium px-5 py-2.5 rounded-lg transition-colors"
+        >
+          Browse Projects
+        </Link>
       </div>
     );
   }
@@ -141,7 +184,10 @@ function PublicProfilePage() {
                 </div>
               )}
               <div>
-                <h1 className="text-3xl font-bold text-gray-900 mb-1">{profile.username}</h1>
+                <div className="flex items-center gap-2 mb-1">
+                  <h1 className="text-3xl font-bold text-gray-900">{profile.username}</h1>
+                  {profile.is_sample_data && <SampleDataBadge />}
+                </div>
                 {profile.email && (
                   <p className="text-gray-500 text-sm mb-1">{profile.email}</p>
                 )}

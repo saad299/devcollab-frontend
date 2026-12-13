@@ -1,12 +1,31 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import useAuth from "@/hooks/useAuth";
+import { getMyRequests } from "@/services/requests";
 
 function Navbar() {
   const { user, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [acceptedRequestCount, setAcceptedRequestCount] = useState(0);
+
+  // TODO: Replace with email notifications in Phase 2 - Temporary frontend-only solution
+  useEffect(() => {
+    if (user) {
+      fetchAcceptedRequestCount();
+    }
+  }, [user]);
+
+  const fetchAcceptedRequestCount = async () => {
+    try {
+      const response = await getMyRequests();
+      const accepted = response.filter(r => r.status === 'accepted').length;
+      setAcceptedRequestCount(accepted);
+    } catch (error) {
+      console.error('Failed to fetch request count:', error);
+    }
+  };
 
   return (
     <nav className="sticky top-0 z-50 flex items-center justify-between bg-white border-b border-gray-200 px-4 sm:px-6 h-13 sm:h-15">
@@ -53,6 +72,17 @@ function Navbar() {
               className="text-[14px] text-gray-600 px-2.5 py-1.5 rounded-md cursor-pointer hover:bg-gray-50 hover:text-gray-900 transition-colors"
             >
               Post Project
+            </Link>
+            <Link
+              href="/requests"
+              className="text-[14px] text-gray-600 px-2.5 py-1.5 rounded-md cursor-pointer hover:bg-gray-50 hover:text-gray-900 transition-colors relative"
+            >
+              My Requests
+              {acceptedRequestCount > 0 && (
+                <span className="absolute -top-1 -right-2 bg-green-500 text-white text-xs rounded-full px-1.5 py-0.5">
+                  {acceptedRequestCount}
+                </span>
+              )}
             </Link>
             <Link
               href={`/profile/${user.username}`}
@@ -143,6 +173,18 @@ function Navbar() {
                   onClick={() => setMobileMenuOpen(false)}
                 >
                   Post Project
+                </Link>
+                <Link
+                  href="/requests"
+                  className="text-[14px] text-gray-600 px-2.5 py-2 rounded-md cursor-pointer hover:bg-gray-50 hover:text-gray-900 transition-colors relative"
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  My Requests
+                  {acceptedRequestCount > 0 && (
+                    <span className="absolute -top-1 -right-2 bg-green-500 text-white text-xs rounded-full px-1.5 py-0.5">
+                      {acceptedRequestCount}
+                    </span>
+                  )}
                 </Link>
                 <Link
                   href={`/profile/${user.username}`}

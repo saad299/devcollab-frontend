@@ -4,11 +4,14 @@ import { useState } from "react"
 import Image from 'next/image'
 import Link from "next/link"
 import { updateRequestStatus } from "@/services/requests"
+import useToast from "@/hooks/useToast"
 
 function RequestCard({ request, onStatusUpdate }) {
     const { id, message, status, created_at, requester_data, project_detail } = request;
     const [loading, setLoading] = useState(false)
     const [currentStatus, setCurrentStatus] = useState(status)
+    const [showAcceptModal, setShowAcceptModal] = useState(false)
+    const { showToast } = useToast()
 
     const handleStatusUpdate = async(newStatus) => {
         setLoading(true)
@@ -28,6 +31,20 @@ function RequestCard({ request, onStatusUpdate }) {
         } finally {
             setLoading(false)
         }
+    }
+
+    const handleAcceptClick = () => {
+        setShowAcceptModal(true)
+    }
+
+    const handleConfirmAccept = async() => {
+        setShowAcceptModal(false)
+        await handleStatusUpdate('accepted')
+        // TODO: Replace with email notifications in Phase 2 - Temporary frontend-only solution
+        showToast(
+            `Request accepted! Share your contact info with ${requester_data.name} to start collaborating.`,
+            'success'
+        )
     }
 
     return (
@@ -103,7 +120,7 @@ function RequestCard({ request, onStatusUpdate }) {
                             <button
                                 className="bg-green-500 text-white hover:bg-green-600 px-4 py-2 rounded-lg font-medium transition-colors cursor-pointer disabled:opacity-50"
                                 disabled={loading}
-                                onClick={() => handleStatusUpdate('accepted')}>
+                                onClick={handleAcceptClick}>
                                 {loading ? 'Updating...' : 'Accept'}
                             </button>
                             <button
@@ -126,6 +143,51 @@ function RequestCard({ request, onStatusUpdate }) {
                     )}
                 </div>
             </div>
+
+            {/* Accept Confirmation Modal */}
+            {/* TODO: Replace with email notifications in Phase 2 - Temporary frontend-only solution */}
+            {showAcceptModal && (
+                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+                    <div className="bg-white rounded-xl max-w-md w-full p-6">
+                        <h3 className="text-lg font-semibold text-gray-900 mb-4">
+                            Accept Collaboration Request?
+                        </h3>
+                        <p className="text-sm text-gray-600 mb-4">
+                            You're about to accept <span className="font-medium">{requester_data.name}</span>'s (@{requester_data.username}) request for project "{project_detail.title}".
+                        </p>
+                        <div className="bg-gray-50 rounded-lg p-4 mb-4">
+                            <p className="text-sm font-medium text-gray-700 mb-2">Next Steps:</p>
+                            <ul className="text-sm text-gray-600 space-y-1">
+                                <li>• Share your contact info with them</li>
+                                <li>• Their email: {requester_data.email}</li>
+                            </ul>
+                            <div className="mt-3">
+                                <Link
+                                    href={`/profile/${requester_data.username}`}
+                                    className="text-sm text-blue-600 hover:underline"
+                                >
+                                    View their profile →
+                                </Link>
+                            </div>
+                        </div>
+                        <div className="flex gap-3 justify-end">
+                            <button
+                                onClick={() => setShowAcceptModal(false)}
+                                className="px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                onClick={handleConfirmAccept}
+                                disabled={loading}
+                                className="px-4 py-2 text-sm font-medium text-white bg-green-500 hover:bg-green-600 rounded-lg transition-colors disabled:opacity-50"
+                            >
+                                {loading ? 'Accepting...' : 'Confirm Accept'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     )
 }

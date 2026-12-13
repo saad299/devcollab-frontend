@@ -1,6 +1,7 @@
 import Link from "next/link";
 import TechStackTag from "./TechStackTag";
 import RoleTag from "./RoleTag";
+import SampleDataBadge from "@/components/SampleDataBadge";
 
 function ProjectCard({ project }) {
   const {
@@ -11,6 +12,7 @@ function ProjectCard({ project }) {
     tech_stack_list,
     roles_list,
     created_at,
+    is_sample_data,
   } = project;
 
   const truncate = (str, len) =>
@@ -19,14 +21,17 @@ function ProjectCard({ project }) {
   return (
     <div className="bg-white border border-gray-200 rounded-xl p-5 hover:border-gray-300 hover:shadow-md transition-all">
       <div className="mb-3">
-        <h1 className="text-lg font-semibold text-gray-900">
-          <Link 
-            href={`/projects/${project_id}`} 
-            className="hover:text-[#378ADD] transition-colors"
-          >
-            {title}
-          </Link>
-        </h1>
+        <div className="flex items-center gap-2 mb-1">
+          <h1 className="text-lg font-semibold text-gray-900">
+            <Link
+              href={`/projects/${project_id}`}
+              className="hover:text-[#378ADD] transition-colors"
+            >
+              {title}
+            </Link>
+          </h1>
+          {is_sample_data && <SampleDataBadge />}
+        </div>
       </div>
 
       <p className="text-sm text-gray-600 mb-3">

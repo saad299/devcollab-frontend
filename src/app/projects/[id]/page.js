@@ -5,10 +5,12 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { getProjectById, deleteProject } from "@/services/projects";
 import useAuth from "@/hooks/useAuth";
+import useSampleData from "@/hooks/useSampleData";
 import TechStackTag from "@/components/projects/TechStackTag";
 import RoleTag from "@/components/projects/RoleTag";
 import { SkeletonDetailPage } from "@/components/ui/SkeletonCard";
 import useToast from "@/hooks/useToast";
+import SampleDataBadge from "@/components/SampleDataBadge";
 import parseApiError from "@/utils/parseApiError";
 
 function ProjectDetailPage() {
@@ -16,6 +18,7 @@ function ProjectDetailPage() {
   const { user } = useAuth();
   const router = useRouter();
   const { showToast } = useToast();
+  const { sampleProjects } = useSampleData();
 
   const [project, setProject] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -27,8 +30,23 @@ function ProjectDetailPage() {
       setLoading(true);
 
       try {
-        const data = await getProjectById(id);
-        setProject(data);
+        // Check if this is a sample project (IDs 1001-1035)
+        const projectId = parseInt(id);
+        const isSampleProject = projectId >= 1001 && projectId <= 1035;
+
+        if (isSampleProject) {
+          // Load from sample data
+          const sampleProject = sampleProjects.find((p) => p.project_id === projectId);
+          if (sampleProject) {
+            setProject(sampleProject);
+          } else {
+            setError("not_found");
+          }
+        } else {
+          // Load from backend API
+          const data = await getProjectById(id);
+          setProject(data);
+        }
       } catch (err) {
         const errMessage = "Failed";
         setError(errMessage);
@@ -38,7 +56,7 @@ function ProjectDetailPage() {
     };
 
     fetchProject();
-  }, [id]);
+  }, [id, sampleProjects]);
 
   const handleDelete = async () => {
     if (!window.confirm("Are you sure?")) {
@@ -58,6 +76,18 @@ function ProjectDetailPage() {
   };
 
   const renderActionButton = () => {
+    // Disable all actions for sample projects
+    if (project.is_sample_data) {
+      return (
+        <button
+          disabled
+          className="bg-gray-300 text-gray-600 px-6 py-2 rounded-lg font-medium cursor-not-allowed"
+        >
+          Sample Data - No Actions Available
+        </button>
+      );
+    }
+
     if (!isAuthenticated) {
       return (
         <Link
@@ -141,7 +171,7 @@ function ProjectDetailPage() {
     );
   }
 
-  if (!loading && !project && error === "not_found") {
+  if (!project) {
     return (
       <div className="max-w-4xl mx-auto px-4 py-16 text-center">
         <h2 className="text-2xl font-semibold text-gray-900 mb-3">
@@ -160,36 +190,22 @@ function ProjectDetailPage() {
     );
   }
 
-  if (error === "failed") {
-    return (
-      <div className="max-w-4xl mx-auto px-4 py-16 text-center">
-        <h2 className="text-2xl font-semibold text-gray-900 mb-3">
-          Failed to load project
-        </h2>
-        <button
-          onClick={() => window.location.reload()}
-          className="bg-[#378ADD] text-white px-6 py-2 rounded-lg hover:bg-[#2a6bc4] transition-colors font-medium"
-        >
-          Retry
-        </button>
-      </div>
-    );
-  }
-
   const isOwner =
     user && project && user.username === project.owner_data.username;
   const isAuthenticated = user !== null;
   const requestStatus = project?.request_status;
 
   // Transform tech_stack and roles_required from string to array if needed
-  const techStackArray = Array.isArray(project.tech_stack)
-    ? project.tech_stack
-    : typeof project.tech_stack === "string"
+  const techStackArray = project.tech_stack_list || (
+    Array.isArray(project.tech_stack)
       ? project.tech_stack
-          .split(",")
-          .map((t) => t.trim())
-          .filter((t) => t)
-      : [];
+      : typeof project.tech_stack === "string"
+        ? project.tech_stack
+            .split(",")
+            .map((t) => t.trim())
+            .filter((t) => t)
+        : []
+  );
   // const rolesArray = Array.isArray(project.roles_required)
   //   ? project.roles_required
   //   : typeof project.roles_required === 'string'
@@ -201,9 +217,12 @@ function ProjectDetailPage() {
       {/* Header */}
       <div className="bg-white border border-gray-200 rounded-xl p-6 mb-6">
         <div className="flex items-start justify-between mb-4">
-          <h1 className="text-3xl font-semibold text-gray-900">
-            {project.title}
-          </h1>
+          <div className="flex items-center gap-2">
+            <h1 className="text-3xl font-semibold text-gray-900">
+              {project.title}
+            </h1>
+            {project.is_sample_data && <SampleDataBadge />}
+          </div>
           <span
             className={`px-3 py-1 rounded-full text-sm font-medium ${
               project.is_open
